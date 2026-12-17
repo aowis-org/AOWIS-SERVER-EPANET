@@ -110,6 +110,10 @@ Configure, build, and run the default test suite with:
 ./compile_linux_tests.sh
 ```
 
+The standalone test build also builds and runs the pinned MODEL's own CTest
+suite unless `BUILD_TESTING=OFF` is explicitly supplied. Embedded builds with
+an existing MODEL target retain the host's test configuration.
+
 CTest registers each scenario separately:
 
 ```bash

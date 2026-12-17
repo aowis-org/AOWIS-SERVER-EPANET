@@ -31,11 +31,27 @@ if(NOT TARGET AOWIS::Model)
             "${AOWIS_EPANET_MODEL_SOURCE_DIR}. Run ./git_submodule_init.sh --model."
         )
     endif()
-    add_subdirectory(
-        "${AOWIS_EPANET_MODEL_SOURCE_DIR}"
-        "${CMAKE_CURRENT_BINARY_DIR}/aowis-model"
-        EXCLUDE_FROM_ALL
-    )
+    # MODEL registers its own CTest suite when BUILD_TESTING is enabled.
+    # Include its test executables in the default build whenever EPANET
+    # tests are requested, rather than registering tests that cannot run.
+    if(AOWIS_SERVER_EPANET_BUILD_TESTS)
+        add_subdirectory(
+            "${AOWIS_EPANET_MODEL_SOURCE_DIR}"
+            "${CMAKE_CURRENT_BINARY_DIR}/aowis-model"
+        )
+    else()
+        # Scope the dependency's BUILD_TESTING setting so that a server-only
+        # build does not register unbuilt MODEL tests or affect other projects.
+        function(aowis_epanet_add_model_library)
+            set(BUILD_TESTING OFF)
+            add_subdirectory(
+                "${AOWIS_EPANET_MODEL_SOURCE_DIR}"
+                "${CMAKE_CURRENT_BINARY_DIR}/aowis-model"
+                EXCLUDE_FROM_ALL
+            )
+        endfunction()
+        aowis_epanet_add_model_library()
+    endif()
 endif()
 
 if(NOT TARGET AOWIS::Model)
