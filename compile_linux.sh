@@ -7,6 +7,12 @@ if [[ ! -f "$project_dir/external/AOWIS-MODEL/CMakeLists.txt" ]]; then
     exit 1
 fi
 
-cmake -S "$project_dir" -B "$project_dir/build-linux" -DCMAKE_BUILD_TYPE=Release \
+build_dir="$project_dir/build-linux"
+source "$project_dir/tools/prepare_ninja_build.sh"
+prepare_ninja_build "$build_dir"
+
+cmake -S "$project_dir" -B "$build_dir" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DAOWIS_SERVER_EPANET_BUILD_SERVER=ON \
+    -DAOWIS_SERVER_EPANET_BUILD_TESTS=OFF \
     "$@"
-cmake --build "$project_dir/build-linux" --parallel
+cmake --build "$build_dir" --parallel

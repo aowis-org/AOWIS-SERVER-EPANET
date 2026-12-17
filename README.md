@@ -81,6 +81,19 @@ dependencies at their recorded commits, then build:
 ./compile_linux.sh
 ```
 
+Both Linux scripts use the Ninja generator (install CMake and Ninja first).
+The normal build uses `build-linux/` and builds the server with the
+conformance tests disabled by default; `./compile_linux_tests.sh` uses
+`build-linux-tests/` for the separate test suite. Both use parallel builds
+and pass additional CMake arguments through to the configure step.
+
+On the first invocation with an existing incompatible generator (such as
+Unix Makefiles), the script moves that build directory into a uniquely
+named `build-linux*.previous.*/` backup and configures a fresh Ninja tree.
+No source files or previous build artifacts are deleted. Old CMake cache
+settings are not carried across generators; pass any custom CMake options
+again. Existing Ninja builds are reused without moving or clearing them.
+
 To initialize only MODEL:
 
 ```bash
