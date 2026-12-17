@@ -64,6 +64,15 @@ The standalone server executable exposes the `/status` liveness route. Simulatio
 
 ## Build
 
+EPANET links the canonical `AOWIS::Model` target from AOWIS-MODEL.
+When built by a host that already defines that target, it reuses the host's
+MODEL; it does not fetch another copy. The standalone Linux scripts prefer a
+local sibling checkout at `../AOWIS-MODEL`. To select another local checkout,
+pass `-DAOWIS_SERVER_MODEL_SOURCE_DIR=/path/to/AOWIS-MODEL`. Otherwise the
+standalone CMake build can fetch MODEL from
+`https://github.com/aowis-org/AOWIS-MODEL.git`; the existing
+`AOWIS_SERVER_MODEL_GIT_TAG` and repository override remain available.
+
 ```bash
 ./compile_linux.sh
 ```

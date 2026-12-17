@@ -4,7 +4,7 @@ add_executable(aowis-server-epanet-unit-constants-tests
     test_model_epanet_unit_constants.cpp
 )
 target_link_libraries(aowis-server-epanet-unit-constants-tests
-    PRIVATE AOWIS::ServerModel
+    PRIVATE AOWIS::Model
 )
 target_include_directories(aowis-server-epanet-unit-constants-tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../external/epanet/src"
@@ -580,9 +580,9 @@ set_tests_properties(
         LABELS "framework;proof;upstream"
 )
 
-get_target_property(AOWIS_SERVER_MODEL_REAL_TARGET AOWIS::ServerModel ALIASED_TARGET)
+get_target_property(AOWIS_SERVER_MODEL_REAL_TARGET AOWIS::Model ALIASED_TARGET)
 if(NOT AOWIS_SERVER_MODEL_REAL_TARGET)
-    set(AOWIS_SERVER_MODEL_REAL_TARGET AOWIS::ServerModel)
+    set(AOWIS_SERVER_MODEL_REAL_TARGET AOWIS::Model)
 endif()
 
 get_target_property(
@@ -620,7 +620,7 @@ endif()
 if(NOT AOWIS_SERVER_MODEL_SOURCE_ROOT
    OR NOT EXISTS "${AOWIS_SERVER_MODEL_SOURCE_ROOT}/include/aowis/model/hydraulic/network_hydraulic_distribution.h")
     message(FATAL_ERROR
-        "The model-field conformance audit requires readable AOWIS-SERVER-MODEL hydraulic and water-quality headers."
+        "The model-field conformance audit requires readable AOWIS-MODEL hydraulic and water-quality headers."
     )
 endif()
 

@@ -126,7 +126,7 @@ target_include_directories(aowis-server-epanet
 target_link_libraries(aowis-server-epanet
     PUBLIC
         Qt6::Core
-        AOWIS::ServerModel
+        AOWIS::Model
         epanet2
     PRIVATE
         ${AOWIS_SERVER_EPANET_GEOGRAPHICLIB_TARGET}
