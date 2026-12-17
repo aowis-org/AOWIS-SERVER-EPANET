@@ -102,6 +102,30 @@ The dependency scripts intentionally avoid recursive updates because the
 EPANET-MSX submodule's own EPANET checkout is not used. An embedding host
 that already provides GeographicLib also reuses that target.
 
+## Applying patches and sharing source snapshots
+
+From the EPANET repository root:
+
+```bash
+./tools/apply_patch.sh ~/Downloads/aowis-server-epanet-example.zip
+./tools/zip_epanet.sh
+```
+
+The patch tool accepts EPANET-specific patch ZIPs rooted at
+`AOWIS-SERVER-EPANET/`, refreshes file timestamps, and regenerates
+`../epanet.zip` after applying a patch. Patches target EPANET itself, never
+the independent dependency submodules. An optional
+`.aowis-patch-delete.txt` lists obsolete files to remove; use
+`./tools/apply_patch.sh --finish` to finish any pending deletions.
+
+The snapshot includes tracked and non-ignored untracked source files from
+the adapter and its initialized, pinned dependencies, including local edits.
+It excludes Git metadata, build products, private environment/key files and
+the unused `external/epanet-msx/EPANET2.2` nested checkout. Initialize the
+direct dependencies with `./git_submodule_init.sh` first. The default output
+is `../epanet.zip`; pass an alternative ZIP filename as an argument when
+needed. The old snapshot is replaced only after successful creation.
+
 ## Tests and conformance
 
 Configure, build, and run the default test suite with:
