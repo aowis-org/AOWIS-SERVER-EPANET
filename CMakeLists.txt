@@ -121,6 +121,13 @@ else()
         # WGS84 geodesics for map-annotation anchor offsets ([LABELS]).
         "${AOWIS_SERVER_EPANET_GEOGRAPHICLIB_SOURCE_DIR}/src/Geodesic.cpp"
         "${AOWIS_SERVER_EPANET_GEOGRAPHICLIB_SOURCE_DIR}/src/GeodesicLine.cpp"
+        # Geodesic and GeodesicLine also reference the exact geodesic
+        # implementation, elliptic integrals and the discrete sine transform,
+        # even when using the ordinary WGS84 series-based geodesic API.
+        "${AOWIS_SERVER_EPANET_GEOGRAPHICLIB_SOURCE_DIR}/src/GeodesicExact.cpp"
+        "${AOWIS_SERVER_EPANET_GEOGRAPHICLIB_SOURCE_DIR}/src/GeodesicLineExact.cpp"
+        "${AOWIS_SERVER_EPANET_GEOGRAPHICLIB_SOURCE_DIR}/src/EllipticFunction.cpp"
+        "${AOWIS_SERVER_EPANET_GEOGRAPHICLIB_SOURCE_DIR}/src/DST.cpp"
     )
     target_include_directories(aowis-server-epanet-geographiclib
         PUBLIC
