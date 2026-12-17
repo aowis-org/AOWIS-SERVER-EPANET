@@ -10,26 +10,9 @@ set(CMAKE_AUTORCC ON)
 
 option(AOWIS_SERVER_EPANET_BUILD_SERVER "Build AOWIS EPANET REST server executable" ON)
 option(AOWIS_SERVER_EPANET_BUILD_SHARED_EPANET "Build EPANET as shared library" ON)
-option(AOWIS_SERVER_EPANET_FETCH_MODEL "Fetch AOWIS-MODEL when it is not provided by a parent project" ${PROJECT_IS_TOP_LEVEL})
 option(AOWIS_SERVER_EPANET_BUILD_TESTS "Build AOWIS EPANET adapter integration tests" ${PROJECT_IS_TOP_LEVEL})
 option(AOWIS_SERVER_EPANET_ENABLE_UPSTREAM_BOOST_TESTS "Expose the original vendored EPANET Boost suite through the AOWIS CTest harness" OFF)
 option(AOWIS_SERVER_EPANET_ENABLE_COVERAGE "Instrument the AOWIS EPANET adapter and expose line/branch coverage reporting" OFF)
-
-set(AOWIS_SERVER_MODEL_SOURCE_DIR "" CACHE PATH "Optional local AOWIS-MODEL source directory")
-# Preserve the existing public CMake option names and FetchContent name so
-# parent projects, local overrides and existing dependency caches still work.
-# Migrate only the previous default URL, not a deliberately selected mirror.
-set(_aowis_model_default_repository "https://github.com/aowis-org/AOWIS-MODEL.git")
-if(DEFINED CACHE{AOWIS_SERVER_MODEL_GIT_REPOSITORY} AND
-   "${AOWIS_SERVER_MODEL_GIT_REPOSITORY}" STREQUAL "https://github.com/aowis-org/AOWIS-SERVER-MODEL.git" AND
-   "$CACHE{AOWIS_SERVER_MODEL_GIT_REPOSITORY}" STREQUAL "https://github.com/aowis-org/AOWIS-SERVER-MODEL.git")
-    set(AOWIS_SERVER_MODEL_GIT_REPOSITORY "${_aowis_model_default_repository}"
-        CACHE STRING "Git repository used to fetch AOWIS-MODEL" FORCE)
-endif()
-set(AOWIS_SERVER_MODEL_GIT_REPOSITORY "${_aowis_model_default_repository}"
-    CACHE STRING "Git repository used to fetch AOWIS-MODEL")
-unset(_aowis_model_default_repository)
-set(AOWIS_SERVER_MODEL_GIT_TAG "main" CACHE STRING "Git branch, tag, or commit used to fetch AOWIS-MODEL")
 
 find_package(Qt6 REQUIRED COMPONENTS Core)
 
@@ -37,61 +20,22 @@ if(AOWIS_SERVER_EPANET_BUILD_SERVER)
     find_package(Qt6 REQUIRED COMPONENTS Network HttpServer)
 endif()
 
+# Standalone EPANET uses its own pinned MODEL checkout. An embedding host
+# which already provides AOWIS::Model owns the sole MODEL target instead.
 if(NOT TARGET AOWIS::Model)
-    if(AOWIS_SERVER_MODEL_SOURCE_DIR)
-        get_filename_component(
-            AOWIS_SERVER_MODEL_SOURCE_DIR_ABSOLUTE
-            "${AOWIS_SERVER_MODEL_SOURCE_DIR}"
-            ABSOLUTE
-            BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}"
-        )
-
-        # A previous standalone build may still cache the old sibling path.
-        # Move that default to the renamed checkout when present, preserving
-        # any other explicitly supplied source directory.
-        get_filename_component(_aowis_model_old_sibling
-            "${CMAKE_CURRENT_SOURCE_DIR}/../AOWIS-SERVER-MODEL" ABSOLUTE)
-        get_filename_component(_aowis_model_new_sibling
-            "${CMAKE_CURRENT_SOURCE_DIR}/../AOWIS-MODEL" ABSOLUTE)
-        if("${AOWIS_SERVER_MODEL_SOURCE_DIR_ABSOLUTE}" STREQUAL "${_aowis_model_old_sibling}"
-           AND EXISTS "${_aowis_model_new_sibling}/CMakeLists.txt")
-            set(AOWIS_SERVER_MODEL_SOURCE_DIR "${_aowis_model_new_sibling}"
-                CACHE PATH "Optional local AOWIS-MODEL source directory" FORCE)
-            set(AOWIS_SERVER_MODEL_SOURCE_DIR_ABSOLUTE "${_aowis_model_new_sibling}")
-        endif()
-        unset(_aowis_model_old_sibling)
-        unset(_aowis_model_new_sibling)
-
-        if(NOT EXISTS "${AOWIS_SERVER_MODEL_SOURCE_DIR_ABSOLUTE}/CMakeLists.txt")
-            message(FATAL_ERROR
-                "AOWIS_SERVER_MODEL_SOURCE_DIR does not contain a CMake project: "
-                "${AOWIS_SERVER_MODEL_SOURCE_DIR_ABSOLUTE}"
-            )
-        endif()
-
-        add_subdirectory(
-            "${AOWIS_SERVER_MODEL_SOURCE_DIR_ABSOLUTE}"
-            "${CMAKE_CURRENT_BINARY_DIR}/_deps/aowis-server-model-build"
-            EXCLUDE_FROM_ALL
-        )
-    elseif(AOWIS_SERVER_EPANET_FETCH_MODEL)
-        include(FetchContent)
-
-        FetchContent_Declare(
-            aowis_server_model
-            GIT_REPOSITORY "${AOWIS_SERVER_MODEL_GIT_REPOSITORY}"
-            GIT_TAG "${AOWIS_SERVER_MODEL_GIT_TAG}"
-            GIT_PROGRESS TRUE
-        )
-
-        FetchContent_MakeAvailable(aowis_server_model)
-    else()
+    set(AOWIS_EPANET_MODEL_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/AOWIS-MODEL")
+    if(NOT EXISTS "${AOWIS_EPANET_MODEL_SOURCE_DIR}/CMakeLists.txt"
+       OR NOT EXISTS "${AOWIS_EPANET_MODEL_SOURCE_DIR}/include/aowis/model/hydraulic/network_hydraulic_distribution.h")
         message(FATAL_ERROR
-            "AOWIS::Model is unavailable. Provide it from the parent project, "
-            "set AOWIS_SERVER_MODEL_SOURCE_DIR, or enable "
-            "AOWIS_SERVER_EPANET_FETCH_MODEL."
+            "AOWIS-MODEL submodule is missing or outdated at "
+            "${AOWIS_EPANET_MODEL_SOURCE_DIR}. Run ./git_submodule_init.sh --model."
         )
     endif()
+    add_subdirectory(
+        "${AOWIS_EPANET_MODEL_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}/aowis-model"
+        EXCLUDE_FROM_ALL
+    )
 endif()
 
 if(NOT TARGET AOWIS::Model)
@@ -100,7 +44,7 @@ if(NOT TARGET AOWIS::Model)
     )
 endif()
 
-# MODEL may be provided by the parent GUI, locally, or via FetchContent.
+# MODEL is provided by the host or by the pinned direct submodule.
 # For source-based MODEL targets, reject the pre-rename API at configuration time.
 get_target_property(AOWIS_EPANET_MODEL_REAL_TARGET AOWIS::Model ALIASED_TARGET)
 if(NOT AOWIS_EPANET_MODEL_REAL_TARGET)

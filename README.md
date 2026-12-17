@@ -64,24 +64,43 @@ The standalone server executable exposes the `/status` liveness route. Simulatio
 
 ## Build
 
-EPANET links the canonical `AOWIS::Model` target from AOWIS-MODEL.
-When built by a host that already defines that target, it reuses the host's
-MODEL; it does not fetch another copy. The standalone Linux scripts prefer a
-local sibling checkout at `../AOWIS-MODEL`. To select another local checkout,
-pass `-DAOWIS_SERVER_MODEL_SOURCE_DIR=/path/to/AOWIS-MODEL`. Otherwise the
-standalone CMake build can fetch MODEL from
-`https://github.com/aowis-org/AOWIS-MODEL.git`; the existing
-`AOWIS_SERVER_MODEL_GIT_TAG` and repository override remain available.
+EPANET links the canonical `AOWIS::Model` target. Standalone builds use the
+AOWIS-MODEL Git submodule at `external/AOWIS-MODEL`, pinned to the commit
+recorded in this repository. There is no automatic fetch from a moving
+branch and no sibling MODEL checkout fallback.
+
+When embedded in a host (such as AOWIS-GUI) that already defines
+`AOWIS::Model`, EPANET reuses that target and does not compile another MODEL
+copy. Standalone EPANET and its clients should use the same MODEL revision.
+
+Initialize the direct EPANET, GeographicLib, EPANET-MSX and MODEL
+dependencies at their recorded commits, then build:
 
 ```bash
+./git_submodule_init.sh
 ./compile_linux.sh
 ```
 
-The EPANET and GeographicLib dependencies are Git submodules at `external/epanet` and `external/GeographicLib`. When the adapter is embedded in AOWIS-SERVER-GUI, its already-configured GeographicLib target is reused instead of compiling a second copy:
+To initialize only MODEL:
 
 ```bash
-git submodule update --init --recursive
+./git_submodule_init.sh --model
 ```
+
+Normal solver-dependency updates (`./git_submodule_update.sh`) leave MODEL
+pinned. To deliberately advance MODEL to its tracked branch, review and
+commit the new gitlink:
+
+```bash
+./git_submodule_update.sh --model
+git diff --submodule=log -- external/AOWIS-MODEL
+git add external/AOWIS-MODEL
+git commit -m "Update AOWIS Model submodule"
+```
+
+The dependency scripts intentionally avoid recursive updates because the
+EPANET-MSX submodule's own EPANET checkout is not used. An embedding host
+that already provides GeographicLib also reuses that target.
 
 ## Tests and conformance
 
